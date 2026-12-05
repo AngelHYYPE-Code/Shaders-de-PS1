@@ -26,36 +26,27 @@ Shader "Custom/PSX_VertexSnap"
             float2 uv_MainTex;
         };
 
-        void vert(inout appdata_full v)
+        void vert(inout appdata_full v, out Input o)
         {
+            UNITY_INITIALIZE_OUTPUT(Input, o);
+
             float4 clipPos = UnityObjectToClipPos(v.vertex);
 
-            float2 ndc = clipPos.xy / clipPos.w;
+            float2 resolution = max(_SnapResolution.xy, float2(1,1));
 
-            float2 pixelGrid = max(_SnapResolution.xy * 0.5, 1.0);
+            float2 grid = resolution * 0.5;
 
-            ndc = floor(ndc * pixelGrid) / pixelGrid;
+            clipPos.xy /= clipPos.w;
 
-            clipPos.xy = ndc * clipPos.w;
+            clipPos.xy = floor(clipPos.xy * grid + 0.5) / grid;
 
-            float4 viewPos = mul(
-                unity_CameraInvProjection,
-                clipPos
-            );
+            clipPos.xy *= clipPos.w;
 
-            viewPos /= viewPos.w;
-
-            float4 worldPos = mul(
-                unity_CameraToWorld,
-                viewPos
-            );
-
-            float4 objectPos = mul(
+            v.vertex = mul(
                 unity_WorldToObject,
-                worldPos
+                mul(unity_CameraToWorld,
+                mul(unity_CameraInvProjection, clipPos))
             );
-
-            v.vertex = objectPos;
         }
 
         void surf(Input IN, inout SurfaceOutputStandard o)
